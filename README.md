@@ -1,102 +1,52 @@
-# AksiKita — Platform Kolaborasi Relawan, Manajemen Shift & E-Sertifikat Terverifikasi
+<div align="center">
 
-**AksiKita** adalah platform web kolaborasi kerelawanan **Multi-Role** untuk wilayah **Jabodetabek** (*Jakarta, Bogor, Depok, Tangerang, Bekasi*) yang mengelola siklus lengkap aksi sosial—mulai dari verifikasi legalitas organisasi, publikasi kegiatan multi-divisi & shift dengan penguncian kuota aman (*concurrency-safe*), eksplorasi berbasis peta interaktif, rekomendasi cerdas (*Smart Matching*), validasi kehadiran hari-H via kode sesi/QR, hingga penerbitan **E-Sertifikat kriptografi (SHA-256)** dengan portal verifikasi publik.
+# AksiKita
 
----
+**Platform Kolaborasi Relawan, Manajemen Shift & E-Sertifikat Terverifikasi (Jabodetabek)**
 
-## Daftar Isi
+![Vue.js](https://img.shields.io/badge/Vue_3-4FC08D?style=for-the-badge&logo=vuedotjs&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite_4-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP_8.2-777BB4?style=for-the-badge&logo=php&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL_InnoDB-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![Leaflet](https://img.shields.io/badge/Leaflet-199900?style=for-the-badge&logo=leaflet&logoColor=white)
 
-1. [Teknologi yang Digunakan](#teknologi-yang-digunakan)
-2. [Fitur Unggulan & Arsitektur Tingkat Mahir](#fitur-unggulan--arsitektur-tingkat-mahir)
-3. [Arsitektur 3 Portal Pengguna](#arsitektur-3-portal-pengguna)
-4. [Skema Database Relasional (9 Tabel)](#skema-database-relasional-9-tabel)
-5. [Struktur Proyek](#struktur-proyek)
-6. [Daftar Endpoint REST API](#daftar-endpoint-rest-api)
-7. [Panduan Instalasi & Menjalankan di XAMPP](#panduan-instalasi--menjalankan-di-xampp)
-8. [Kredensial Awal Sistem & Skenario Pengujian](#kredensial-awal-sistem--skenario-pengujian)
+<img src="./public/images/hero-1.webp" alt="AksiKita Platform" width="760" />
 
----
-
-## Teknologi yang Digunakan
-
-| Lapisan | Teknologi |
-| :--- | :--- |
-| **Frontend SPA** | Vue 3 (`<script setup>` Composition API), Vite 4 (ES2020 + Async Code-Splitting), Axios |
-| **Peta & Geolocation** | Leaflet 1.9 + OpenStreetMap (`ResizeObserver` & pin warna per kategori isu) |
-| **QR Code & Ikon** | `qrcode` (QR E-Sertifikat & QR Sesi Check-In Lapangan), `lucide-vue-next` |
-| **Desain & Responsivitas** | Custom Compact Mobile-First CSS (`aksikita.css`), Mobile Bottom Navigation, Bottom-Sheet Modals |
-| **Backend API** | Modular PHP 8.2+ (Strict Types, MVC-style Controllers, RBAC Guards, Session Lock Release) |
-| **Database** | MySQL / MariaDB (`InnoDB`, Foreign Keys, JSON Columns, `SELECT ... FOR UPDATE` Row-Level Locking) |
+</div>
 
 ---
 
-## Fitur Unggulan & Arsitektur Tingkat Mahir
+## Ringkasan Proyek
 
-1. **Multi-Role & Verifikasi Legalitas Organisasi**
-   - Memisahkan hak akses dan antarmuka secara tegas antara **Pengunjung/Relawan**, **Organisasi/Komunitas**, dan **Administrator Platform**.
-   - Komunitas baru yang mendaftar berstatus `pending` dan baru dapat mengajukan kegiatan setelah nomor legalitas/SK diverifikasi oleh Admin.
+**AksiKita** adalah platform web kolaborasi kerelawanan **Multi-Role** untuk wilayah **Jabodetabek** yang mengelola siklus penuh kegiatan sosial—mulai dari verifikasi legalitas organisasi, publikasi kegiatan multi-divisi & shift dengan penguncian kuota transaksi (*concurrency-safe*), eksplorasi peta interaktif, rekomendasi **Smart Matching**, absensi hari-H via kode sesi/QR, hingga penerbitan **E-Sertifikat kriptografi (SHA-256)** dengan portal verifikasi publik.
 
-2. **Manajemen Multi-Divisi, Shift & Kuota Anti-Overbooking (*Concurrency-Safe*)**
-   - Setiap kegiatan memiliki banyak divisi/peran independen (misal: *Mentor Coding*, *Logistik*, *Dokumentasi*) dengan jadwal shift dan kuota masing-masing pada tabel `event_roles`.
-   - Pendaftaran menggunakan transaksi database (`BEGIN TRANSACTION`) dan penguncian baris `SELECT ... FOR UPDATE` di InnoDB sehingga kuota dijamin akurat dan bebas *race-condition / overbooking*.
-
-3. **Check-In Hari-H (Kode Sesi / QR) & Pelacakan Jam Kontribusi**
-   - Setiap kegiatan memiliki **Kode Sesi Check-In** unik (misal: `CODE-88X`) beserta QR sesi di Workspace Organisasi yang dapat diacak ulang kapan saja oleh koordinator.
-   - Relawan memasukkan kode sesi saat hadir di lokasi (`approved` → `checked_in`), lalu koordinator/admin memvalidasi kehadiran akhir (`checked_in` → `completed`).
-   - Jam kontribusi terverifikasi otomatis terakumulasi ke portofolio relawan dan dirinci per kategori isu (*Lingkungan*, *Pendidikan*, *Kesehatan*, *Sosial*).
-
-4. **Auto-Generate E-Sertifikat Ber-QR + Portal Verifikasi Publik (`SHA-256`)**
-   - Begitu kehadiran divalidasi (satuan maupun *bulk validation* sekali klik), sistem otomatis menerbitkan E-Sertifikat resmi dengan format `AK-TAHUN-KEGIATAN-RELAWAN` dan sidik jari kriptografi **SHA-256**.
-   - Sertifikat dapat dicetak/disimpan sebagai PDF dan dilengkapi **QR Code** yang mengarah langsung ke URL verifikasi publik (`?verify=AK-2026-0001-0005`) untuk pengecekan keaslian oleh pihak kampus atau HRD tanpa perlu login.
-
-5. **Eksplorasi Peta Interaktif & *Smart Matching***
-   - **Peta Aksi**: Menampilkan sebaran titik koordinat kegiatan di Jabodetabek lengkap dengan legenda warna kategori, daftar kartu sinkron, dan popup pemilihan shift.
-   - **Smart Matching**: Menghitung skor kecocokan (`0–100%`) secara dinamis berdasarkan irisan minat kategori isu (`+45%`), keahlian relawan (`hingga +40%`), dan kesamaan wilayah domisili (`+15%`).
-
-6. **Performa Ringan & Compact Mobile-First UX**
-   - Seluruh foto kegiatan menggunakan fotografi komunitas Indonesia lokal terkompresi (`50–79 KB`) tanpa ketergantungan CDN gambar eksternal.
-   - Komponen berat (`Leaflet`, `QRCode`, `AdminWorkspace`, `OrganizerWorkspace`, dan seluruh modal) dimuat secara *lazy-loaded* (`defineAsyncComponent`).
-   - Di perangkat mobile (`<= 768px`), navigasi otomatis beradaptasi menjadi **Fixed Bottom Navigation Bar**, kartu kegiatan menjadi **Compact Horizontal Cards**, dan dialog menggunakan **Bottom-Sheet Modals**.
+### Highlight Teknis
+- **Kuota Anti-Overbooking (`SELECT ... FOR UPDATE`):** Pendaftaran shift dibungkus transaksi database MySQL `InnoDB` dengan *row-level locking* untuk mencegah *race condition*.
+- **E-Sertifikat Ber-QR & Verifikasi Publik (`SHA-256`):** Otomatis menerbitkan sertifikat dengan kode unik (`AK-TAHUN-KEGIATAN-RELAWAN`) dan sidik jari kriptografi SHA-256 yang dapat diverifikasi publik tanpa login (`?verify=...`).
+- **Smart Matching (0–100%):** Menghitung kecocokan kegiatan secara dinamis berdasarkan minat isu (`+45%`), keahlian relawan (`hingga +40%`), dan domisili (`+15%`).
+- **Check-In Lapangan via Kode Sesi / QR:** Mendukung validasi kehadiran satuan maupun *bulk validation* sekali klik beserta akumulasi jam kontribusi otomatis.
+- **Peta Interaktif & Lazy-Loaded SPA:** Integrasi **Leaflet 1.9 + OpenStreetMap** dengan *async component splitting* (`defineAsyncComponent`) dan antarmuka *mobile-first* (bottom nav & bottom-sheet modals).
 
 ---
 
 ## Arsitektur 3 Portal Pengguna
 
-### 1. Portal Publik & Relawan (`resources/js/pages/PublicPortal.vue`)
-- **Jelajahi Aksi**: Hero ringkas, statistik dampak platform real-time, rak *Smart Matching* (**Cocok Untukmu**), pencarian kata kunci, filter chip kategori & kota Jabodetabek, serta pengurutan.
-- **Peta Aksi**: Peta interaktif Leaflet dengan klik-fokus lokasi dan akses langsung ke pemilihan shift.
-- **Organisasi Mitra**: Direktori komunitas terverifikasi beserta jumlah kegiatan, relawan, rating ulasan, dan filter kegiatan per organisasi.
-- **Cek Sertifikat**: Portal publik pencarian nomor E-Sertifikat beserta informasi penerima, legalitas organisasi penerbit, dan hash SHA-256.
-- **Portofolio Relawan**: Ringkasan jam kontribusi sah, progress target jam bulanan, grafik distribusi isu, lencana pencapaian, daftar tiket & input cepat **Kode Sesi Check-In Hari-H**, galeri **E-Sertifikat PDF**, ulasan bintang pasca-kegiatan, dan daftar kegiatan tersimpan (*bookmark*).
-
-### 2. Workspace Organisasi (`resources/js/pages/OrganizerWorkspace.vue`)
-- **Ringkasan**: KPI kegiatan aktif, total pendaftar lintas shift, jumlah relawan sudah check-in, dan total sertifikat diterbitkan.
-- **Kegiatan & Shift**: Form pembuatan & pengeditan kegiatan dengan *Dynamic Multi-Role & Shift Builder* (tambah/hapus divisi, jadwal shift, kuota, keahlian relevan, dan pin koordinat peta Jabodetabek), tandai kegiatan selesai, atau hapus kegiatan.
-- **Absensi & E-Sertifikat**: Menampilkan **Kode Sesi Check-In Hari-H & QR Sesi**, tombol acak ulang kode, filter status peserta, tombol **Validasi Semua Check-In** (*bulk issue certificates*), validasi satuan, serta tolak pendaftar (otomatis mengembalikan slot kuota).
-- **Profil Organisasi**: Pembaruan nama komunitas, nomor legalitas/SK, kategori fokus, wilayah, website, dan deskripsi.
-
-### 3. Admin Control Center (`resources/js/pages/AdminWorkspace.vue`)
-- **Analitik Ekosistem**: KPI seluruh platform, peringatan antrean verifikasi/moderasi, grafik batang distribusi kategori isu & wilayah Jabodetabek, serta aktivitas terbaru.
-- **Verifikasi Organisasi**: Tinjau pengajuan komunitas baru (termasuk nomor legalitas & PIC) untuk disetujui (`Terverifikasi`) atau ditolak beserta catatan alasan.
-- **Moderasi Kegiatan**: Tinjau pengajuan kegiatan & pembagian shift sebelum dipublikasikan ke portal publik, dilengkapi panel pengawasan peserta per kegiatan.
-- **Direktori Pengguna**: Pencarian seluruh pengguna (*Admin*, *Organisasi*, *Relawan*) beserta jumlah partisipasi dan jam kontribusi sah.
-- **Sertifikat & Log Audit**: Registri seluruh E-Sertifikat resmi yang telah terbit dan catatan jejak audit sistem (`activity_logs`).
+| Portal | Peran | Kemampuan Utama |
+| --- | --- | --- |
+| **Portal Publik & Relawan** | `Public` / `Volunteer` | Eksplorasi & filter kegiatan, Peta Aksi Leaflet, *Smart Matching* (**Cocok Untukmu**), pendaftaran shift, check-in kode sesi, portofolio jam kontribusi, E-Sertifikat PDF, ulasan, dan bookmark. |
+| **Workspace Organisasi** | `Organizer` | Dashboard KPI komunitas, *Dynamic Multi-Role & Shift Builder*, manajemen kode/QR check-in hari-H, validasi peserta satuan/massal, dan penerbitan E-Sertifikat otomatis. |
+| **Admin Control Center** | `Admin` | Analitik ekosistem, verifikasi legalitas organisasi (`pending` → `verified`), moderasi kegiatan sebelum tayang, direktori pengguna, registri sertifikat, dan log audit. |
 
 ---
 
-## Skema Database Relasional (9 Tabel)
+## Tech Stack
 
-Database MySQL **`aksikita`** didefinisikan pada `database/aksikita.sql`:
-
-1. `users` — Akun multi-role (`volunteer`, `organizer`, `admin`), domisili, bio, target jam bulanan, serta kolom JSON `interests` dan `skills`.
-2. `organizations` — Profil komunitas mitra, nomor legalitas (`legal_number`), warna identitas, dan status verifikasi (`pending`, `verified`, `rejected`).
-3. `events` — Data kegiatan sosial, koordinat `latitude` & `longitude`, durasi jam, JSON `required_skills`, `checkin_code`, dan status moderasi (`pending`, `published`, `rejected`, `completed`).
-4. `event_roles` — Pembagian divisi/peran & jadwal shift per kegiatan dengan `quota` dan `filled_count` yang dikunci secara transaksional.
-5. `registrations` — Pendaftaran relawan pada `event_role_id` tertentu, status siklus (`pending`, `approved`, `rejected`, `checked_in`, `completed`), waktu check-in, validator, dan jam diperoleh.
-6. `certificates` — E-Sertifikat resmi dengan `certificate_code` unik, `verification_hash` (SHA-256), nama peran, shift, dan jam kontribusi.
-7. `reviews` — Ulasan dan rating bintang (`1–5`) dari relawan yang telah menyelesaikan kegiatan (`completed`).
-8. `bookmarks` — Daftar kegiatan favorit yang disimpan pengguna.
-9. `activity_logs` — Jejak audit seluruh aktivitas penting di platform.
+| Lapisan | Teknologi |
+| --- | --- |
+| **Frontend SPA** | Vue 3 (`<script setup>` Composition API), Vite 4, Axios, `lucide-vue-next` |
+| **Peta & QR** | Leaflet 1.9 (OpenStreetMap), `qrcode` |
+| **Backend API** | PHP 8.2+ (Strict Types, Controllers, RBAC Guards) |
+| **Database** | MySQL / MariaDB (`InnoDB`, 9 Tabel Relasional, JSON Columns) |
 
 ---
 
@@ -104,95 +54,67 @@ Database MySQL **`aksikita`** didefinisikan pada `database/aksikita.sql`:
 
 ```text
 ├── backend/
-│   ├── Auth.php                          # Guard autentikasi, RBAC, & agregasi profil pengguna
-│   ├── Database.php                      # Koneksi PDO persisten MySQL & pencatat activity_logs
-│   ├── Response.php                      # Helper standar respons JSON & pembacaan payload
-│   └── controllers/
-│       ├── AdminController.php           # Analitik platform, verifikasi organisasi & moderasi kegiatan
-│       ├── AuthController.php            # Bootstrap, login, registrasi relawan/organisasi, update profil
-│       ├── CertificateController.php     # Verifikasi sertifikat publik & daftar sertifikat relawan
-│       ├── EventController.php           # Query kegiatan + Smart Matching, CRUD shift, bookmark, ulasan
-│       └── RegistrationController.php    # Booking shift FOR UPDATE, check-in kode sesi, penerbitan sertifikat
+│   ├── Auth.php & Database.php           # Guard RBAC, PDO persisten & audit log
+│   ├── Response.php                      # Helper respons JSON standar
+│   └── controllers/                      # Auth, Event, Registration, Certificate, Admin
 ├── database/
-│   └── aksikita.sql                      # DDL 9 tabel relasional + data awal komunitas Indonesia
+│   └── aksikita.sql                      # Skema 9 tabel relasional + seed data awal
 ├── public/
-│   ├── api.php                           # Front-controller REST API
-│   ├── db.php                            # Wrapper kompatibilitas koneksi database
-│   ├── index.php                         # Entry HTML SPA pembaca manifest hasil build Vite
-│   ├── build/                            # Output bundle produksi Vite (JS/CSS teroptimasi)
-│   └── images/                           # Foto kegiatan relawan Indonesia lokal terkompresi
-├── resources/
-│   ├── css/
-│   │   └── aksikita.css                  # Design tokens & utilitas Compact Mobile-First UI
-│   └── js/
-│       ├── app.js                        # Mount point Vue 3
-│       ├── App.vue                       # Root orchestrator, lazy-loader, & global state
-│       ├── services/api.js               # Klien HTTP Axios terpusat
-│       ├── utils/format.js               # Formatter tanggal Indonesia, warna kategori, & konstanta
-│       ├── pages/
-│       │   ├── PublicPortal.vue          # Portal Publik & Portofolio Relawan
-│       │   ├── OrganizerWorkspace.vue    # Workspace khusus Organisasi/Komunitas
-│       │   └── AdminWorkspace.vue        # Control Center khusus Administrator
-│       └── components/
-│           ├── AuthModal.vue             # Modal Masuk, Daftar Relawan, & Daftar Organisasi
-│           ├── EventCard.vue             # Kartu kegiatan responsif (grid desktop & horizontal mobile)
-│           ├── EventDetailModal.vue      # Detail aksi, pemilih shift, check-in kode, & form ulasan
-│           ├── EventFormModal.vue        # Builder kegiatan & multi-shift untuk organisasi
-│           ├── MapExplorer.vue           # Peta interaktif Leaflet + OpenStreetMap
-│           ├── CertificateModal.vue      # Tampilan cetak PDF E-Sertifikat ber-QR Code
-│           ├── CertificateVerifyView.vue # Halaman verifikasi keaslian E-Sertifikat publik
-│           └── ProfileSettingsModal.vue  # Pengaturan profil, target bulanan, minat, & keahlian
-├── index.php                             # Redirect otomatis root folder ke public/index.php
-├── package.json                          # Konfigurasi dependensi frontend & skrip Vite
-└── vite.config.js                        # Konfigurasi build relatif & pemisahan vendor chunks
+│   ├── api.php & index.php               # Front-controller REST API & entry SPA
+│   ├── build/                            # Bundle produksi Vite
+│   └── images/                           # Aset foto komunitas lokal terkompresi
+└── resources/
+    ├── css/aksikita.css                  # Compact Mobile-First CSS
+    └── js/
+        ├── App.vue & services/api.js     # Root orchestrator & Axios client
+        ├── pages/                        # PublicPortal, OrganizerWorkspace, AdminWorkspace
+        └── components/                   # MapExplorer, EventFormModal, CertificateModal, dll.
 ```
 
 ---
 
-## Daftar Endpoint REST API
+## Dokumentasi Teknis & Setup
 
-Seluruh endpoint diakses melalui `public/api.php?action=<nama_action>`:
+<details>
+<summary><b>1. Skema Database Relasional (9 Tabel)</b></summary>
 
-- **Autentikasi & Profil**: `bootstrap` (`GET`), `login` (`POST`), `register_volunteer` (`POST`), `register_organization` (`POST`), `logout` (`POST`), `update_profile` (`POST`), `update_organization` (`POST`).
-- **Kegiatan, Bookmark & Ulasan**: `toggle_bookmark` (`POST`), `my_hosted_events` (`GET`), `create_event` (`POST`), `update_event` (`POST`), `regenerate_checkin` (`POST`), `complete_event` (`POST`), `delete_event` (`POST`), `submit_review` (`POST`).
-- **Pendaftaran Shift, Check-In & Validasi**: `register_event` (`POST`), `unregister_event` (`POST`), `checkin_code` (`POST`), `verify_participant` (`POST`), `bulk_verify` (`POST`), `reject_participant` (`POST`).
-- **E-Sertifikat**: `verify_certificate&code=...` (`GET` publik), `my_certificates` (`GET`).
-- **Administrasi**: `admin_overview` (`GET`), `admin_verify_org` (`POST`), `admin_moderate_event` (`POST`).
+`users`, `organizations`, `events`, `event_roles`, `registrations`, `certificates`, `reviews`, `bookmarks`, dan `activity_logs` didefinisikan pada `database/aksikita.sql`.
 
----
+</details>
 
-## Panduan Instalasi & Menjalankan di XAMPP
+<details>
+<summary><b>2. Daftar Endpoint REST API (public/api.php?action=...)</b></summary>
 
-1. **Jalankan Layanan XAMPP**
-   Aktifkan **Apache** dan **MySQL** melalui XAMPP Control Panel.
-2. **Impor Database `aksikita`**
-   Impor file `database/aksikita.sql` melalui `http://localhost/phpmyadmin` atau terminal MySQL:
-   ```powershell
-   Get-Content database\aksikita.sql | C:\xampp\mysql\bin\mysql.exe -u root
-   ```
-3. **Instalasi & Build Frontend** *(opsional bila mengubah kode di `resources/`)*
-   ```bash
-   npm install
-   npm run build
-   ```
-4. **Buka Aplikasi di Browser**
-   Akses folder proyek di `htdocs` (misal: `http://localhost/PWL/VolunteerHub/public/index.php` atau `http://localhost/PWL/AksiKita/` bila folder di-rename menjadi `AksiKita`).
+- **Autentikasi & Profil:** `bootstrap`, `login`, `register_volunteer`, `register_organization`, `logout`, `update_profile`, `update_organization`
+- **Kegiatan & Ulasan:** `toggle_bookmark`, `my_hosted_events`, `create_event`, `update_event`, `regenerate_checkin`, `complete_event`, `delete_event`, `submit_review`
+- **Shift, Check-In & Validasi:** `register_event`, `unregister_event`, `checkin_code`, `verify_participant`, `bulk_verify`, `reject_participant`
+- **E-Sertifikat:** `verify_certificate&code=...` (publik), `my_certificates`
+- **Administrasi:** `admin_overview`, `admin_verify_org`, `admin_moderate_event`
 
----
+</details>
 
-## Kredensial Awal Sistem & Skenario Pengujian
+<details>
+<summary><b>3. Panduan Instalasi Lokal (XAMPP / MySQL) & Akun Demo</b></summary>
 
-Pengguna dapat mendaftarkan akun **Relawan** maupun **Organisasi** baru secara langsung melalui formulir registrasi di aplikasi. Untuk menguji alur lengkap lintas peran sejak awal, tersedia akun dan data terverifikasi berikut di database:
+```powershell
+# 1. Impor database aksikita ke MySQL
+Get-Content database\aksikita.sql | C:\xampp\mysql\bin\mysql.exe -u root
 
-| Peran | Nama | Email | Kata Sandi | Catatan Pengujian |
-| :--- | :--- | :--- | :--- | :--- |
-| **Administrator** | Nadira Kusuma | `admin@aksikita.id` | `admin123` | Meninjau 1 organisasi *pending* (*Dapur Berbagi Bekasi*) & 1 kegiatan *pending* (*Audit Sampah Sungai Ciliwung*) |
-| **Organisasi Terverifikasi** | Raka Mahendra | `raka@pedulilaut.id` | `organisasi123` | Mengelola *Komunitas Peduli Laut Jakarta* & memvalidasi relawan yang sudah `checked_in` (*Maya Putri Lestari*) |
-| **Organisasi Terverifikasi** | Sinta Rahmawati | `sinta@depokmengajar.org` | `organisasi123` | Mengelola *Depok Dev & Literasi Mengajar* (Kode Check-In kegiatan Coding Depok: `CODE-88X`) |
-| **Relawan** | Andi Pratama | `andi.pratama@gmail.com` | `relawan123` | Memiliki E-Sertifikat `AK-2026-0001-0005` & jadwal aktif *Workshop Coding Depok* (siap dites Check-In dengan kode `CODE-88X`) |
+# 2. (Opsional) Build ulang aset frontend Vite
+npm install
+npm run build
+```
 
-### Skenario Uji Cepat End-to-End (Untuk Demo UAS)
-1. **Registrasi Relawan & Smart Matching**: Buka menu **Masuk** → tab **Relawan**, pilih chip **Minat Isu Sosial** & **Keahlian**, lalu buat akun. Rak **Cocok Untukmu** otomatis menampilkan skor kecocokan kegiatan.
-2. **Eksplorasi Peta & Booking Shift**: Buka **Peta Aksi**, klik pin lokasi kegiatan → **Pilih Peran & Shift** → daftar pada salah satu divisi dan amati kuota berkurang secara transaksional.
-3. **Check-In Hari-H & Terbit E-Sertifikat**: Masuk sebagai `andi.pratama@gmail.com` → buka **Portofolio** → masukkan kode sesi `CODE-88X` pada tiket *Workshop Coding Depok*. Kemudian masuk sebagai `sinta@depokmengajar.org` → menu **Absensi** → klik **Validasi** untuk menerbitkan E-Sertifikat otomatis.
-4. **Verifikasi Sertifikat Publik**: Buka menu **Cek Sertifikat** (atau akses `?verify=AK-2026-0001-0005`) tanpa login untuk melihat bukti keaslian dokumen beserta sidik jari SHA-256.
+Akses melalui Apache XAMPP (misal `http://localhost/PWL/AksiKita/public/index.php`).
+
+### Akun Pengujian Bawaan
+| Peran | Email | Kata Sandi |
+| --- | --- | --- |
+| **Administrator** | `admin@aksikita.id` | `admin123` |
+| **Organisasi (Peduli Laut)** | `raka@pedulilaut.id` | `organisasi123` |
+| **Organisasi (Depok Mengajar)** | `sinta@depokmengajar.org` | `organisasi123` |
+| **Relawan** | `andi.pratama@gmail.com` | `relawan123` |
+
+*Catatan uji cepat:* Login sebagai `andi.pratama@gmail.com`, check-in tiket *Workshop Coding Depok* dengan kode `CODE-88X`, lalu validasi melalui akun `sinta@depokmengajar.org` untuk menerbitkan E-Sertifikat otomatis.
+
+</details>
